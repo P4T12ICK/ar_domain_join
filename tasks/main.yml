@@ -14,7 +14,7 @@
     dest: 'C:\join_domain.ps1'
 
 - name: Run join domain
-  win_shell: "C:\\join_domain.ps1 attackrange.local {{ ansible_user }}@attackrange.local {{ ar_domain_join_password }}"
+  win_shell: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\join_domain.ps1" attackrange.local {{ ansible_user }}@attackrange.local {{ ar_domain_join_password }}
   register: win_shell_output
   retries: 20
   delay: 60
