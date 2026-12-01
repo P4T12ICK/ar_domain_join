@@ -16,24 +16,21 @@
     delay: 30
     timeout: 900
 
-- name: Copy join domain script to host
-  win_copy:
-    src: "join_domain.ps1"
-    dest: 'C:\join_domain.ps1'
-  register: _join_script_copy
-  retries: 5
+- name: Join domain with a unique NetBIOS-safe hostname
+  microsoft.ad.membership:
+    dns_domain_name: attackrange.local
+    hostname: "{{ ar_domain_join_hostname | default('ar-win-' ~ (inventory_hostname | split('.') | last)) }}"
+    domain_admin_user: "{{ ansible_user }}@attackrange.local"
+    domain_admin_password: "{{ ar_domain_join_password }}"
+    state: domain
+    reboot: false
+  register: _domain_join
+  retries: 10
   delay: 60
-  until: _join_script_copy is succeeded
-
-- name: Run join domain
-  win_shell: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\join_domain.ps1" attackrange.local {{ ansible_user }}@attackrange.local {{ ar_domain_join_password }}
-  register: win_shell_output
-  retries: 20
-  delay: 60
-  until: win_shell_output is succeeded and (win_shell_output.stderr | default('')) == ""
+  until: _domain_join is succeeded
 
 - debug:
-    var: win_shell_output
+    var: _domain_join
 
 - name: Disable Domain firewall
   win_firewall:
