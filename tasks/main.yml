@@ -7,18 +7,30 @@
 
 - name: reboot | Rebooting Server
   win_reboot:
+    post_reboot_delay: 120
+
+- meta: reset_connection
+
+- name: Wait for WinRM to settle after reboot
+  ansible.builtin.wait_for_connection:
+    delay: 30
+    timeout: 900
 
 - name: Copy join domain script to host
   win_copy:
     src: "join_domain.ps1"
     dest: 'C:\join_domain.ps1'
+  register: _join_script_copy
+  retries: 5
+  delay: 60
+  until: _join_script_copy is succeeded
 
 - name: Run join domain
   win_shell: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\join_domain.ps1" attackrange.local {{ ansible_user }}@attackrange.local {{ ar_domain_join_password }}
   register: win_shell_output
   retries: 20
   delay: 60
-  until: win_shell_output.stderr == ""
+  until: win_shell_output is succeeded and (win_shell_output.stderr | default('')) == ""
 
 - debug:
     var: win_shell_output
@@ -32,3 +44,11 @@
 
 - name: reboot | Rebooting Server
   win_reboot:
+    post_reboot_delay: 120
+
+- meta: reset_connection
+
+- name: Wait for WinRM to settle after reboot
+  ansible.builtin.wait_for_connection:
+    delay: 30
+    timeout: 900
